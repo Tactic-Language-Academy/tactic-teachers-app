@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body><script>
+const ALLOWED = <?!= JSON.stringify(PropertiesService.getScriptProperties().getProperty('TEACHERS_APP_ORIGIN') || '') ?>;
+window.addEventListener('message',e=>{
+ if(!ALLOWED || e.origin!==ALLOWED || !e.data || e.data.type!=='TACTIC_REQUEST')return;
+ const id=e.data.id,action=e.data.action,payload=e.data.payload;
+ google.script.run.withSuccessHandler(result=>e.source.postMessage({type:'TACTIC_RESPONSE',id,ok:true,result},e.origin))
+ .withFailureHandler(err=>e.source.postMessage({type:'TACTIC_RESPONSE',id,ok:false,error:String(err.message||err)},e.origin))
+ .ttaBridgeCall(action,payload);
+});
+parent.postMessage({type:'TACTIC_BRIDGE_READY'},ALLOWED||'*');
+</script></body></html>
