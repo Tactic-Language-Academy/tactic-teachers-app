@@ -15,19 +15,28 @@ const svg=k=>`<svg viewBox="0 0 24 24">${icons[k]}</svg>`;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
 let session=null,mode='login',stage='form',tab='home',category='',archive=false,courseTerm='',reportTerm='',pending=null,slide=0,theme=localStorage.getItem('tta_theme')||'light',photo='',cover='',resources={books:[],audios:[],videos:[]},busy=false,error='';
 try{const saved=sessionStorage.getItem('tta_session');if(saved)session=JSON.parse(saved)}catch{}
-const BRIDGE_ORIGIN=(()=>{try{return new URL(CONFIG.bridge).origin}catch{return ''}})();
-let bridgeReady=false,bridgeOrigin='',queue=[],seq=0,waiting=new Map();
-const bridge=document.createElement('iframe');bridge.hidden=true;bridge.setAttribute('aria-hidden','true');bridge.src=CONFIG.bridge;
+// A transferable MessagePort connects directly to the Apps Script sandbox frame.
+let bridgeReady=false,bridgePort=null,queue=[],seq=0,waiting=new Map();
+const bridge=document.createElement('iframe');
+bridge.hidden=true;bridge.setAttribute('aria-hidden','true');bridge.src=CONFIG.bridge;
 window.addEventListener('message',e=>{
- if(e.source!==bridge.contentWindow||!e.data||!(e.origin===BRIDGE_ORIGIN||e.origin==='https://script.googleusercontent.com'))return;
- if(e.data.type==='TACTIC_BRIDGE_READY'){bridgeOrigin=e.origin;bridgeReady=true;queue.splice(0).forEach(f=>f());return}
- if(e.data.type==='TACTIC_RESPONSE'){const w=waiting.get(e.data.id);if(!w)return;waiting.delete(e.data.id);clearTimeout(w.timer);e.data.ok?w.resolve(e.data.result):w.reject(Error(e.data.error||'Request failed'))}
+ if(!e.data||e.data.type!=='TACTIC_BRIDGE_READY'||!e.ports||!e.ports[0])return;
+ if(e.origin!=='https://script.googleusercontent.com')return;
+ if(bridgePort)bridgePort.close();
+ bridgePort=e.ports[0];bridgeReady=true;
+ bridgePort.onmessage=event=>{
+  const d=event.data;if(!d||d.type!=='TACTIC_RESPONSE')return;
+  const w=waiting.get(d.id);if(!w)return;
+  waiting.delete(d.id);clearTimeout(w.timer);
+  d.ok?w.resolve(d.result):w.reject(Error(d.error||'Request failed'));
+ };
+ bridgePort.start();queue.splice(0).forEach(send=>send());
 });
 document.body.appendChild(bridge);
 function api(action,payload){return new Promise((resolve,reject)=>{
  const id=++seq,timer=setTimeout(()=>{waiting.delete(id);reject(Error('Connection timed out. Please try again.'))},30000);
  waiting.set(id,{resolve,reject,timer});
- const send=()=>bridge.contentWindow.postMessage({type:'TACTIC_REQUEST',id,action,payload},bridgeOrigin);
+ const send=()=>bridgePort.postMessage({type:'TACTIC_REQUEST',id,action,payload});
  if(bridgeReady)send();else queue.push(send);
 })}
 fetch('./assets/resources.json').then(r=>r.json()).then(j=>{resources=j;render()}).catch(()=>{});
