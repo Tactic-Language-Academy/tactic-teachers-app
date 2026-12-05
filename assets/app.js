@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const app=document.getElementById('app');
-const CONFIG={bridge:'__SET_YOUR_APPS_SCRIPT_EXEC_URL__?teachersappbridge=1',checkInterval:60000};
+const CONFIG={bridge:'https://script.google.com/macros/s/AKfycbzCXBut4sZwIeFaQGA3AzD435ufIdqZwxq2AZEDKrE4Oxy_EtoIRR1nlhiF2Aqe_Fd2tA/exec?teachersappbridge=1',checkInterval:60000};
 const ENDPOINTS={
 lesson:'https://script.google.com/macros/s/AKfycbw5Y4Fw_mhqMur3fDc7CKJmguginmatuxLvIVvvdjJ0hEXzlnagjkoT3Bao6dy8vHq0Mg/exec?teacherslessonplans=true',
 schedule:'https://script.google.com/macros/s/AKfycbyz5UStKrONH6amXlK7E3UP39rCal-tJSelg1jpxtHzmKrMjIpXfCHtwYQ4MooG-sHl/exec?teacherstermschedule=true',
